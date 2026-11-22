@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Journal{% endblock %}
+{% block content %}
+<header class="page-head reveal">
+  <div><p class="eyebrow">What happened</p><h1 class="title">Journal</h1></div>
+</header>
+
+<form method="get" action="/journal" class="inline-form reveal" style="--i:1;margin:0 0 16px">
+  <input class="input" name="q" value="{{ q }}" placeholder="Search your notes">
+  <button class="btn">Search</button>
+</form>
+
+{% if not notes %}
+<div class="empty reveal" style="--i:2"><b>✦</b>{% if q %}No notes match "{{ q }}".{% else %}No day notes yet. Write one on any day.{% endif %}</div>
+{% endif %}
+
+{% for n in notes %}
+<a class="card journal-item reveal" style="--i:{{ loop.index0 + 2 }}" href="/day/{{ n.date }}">
+  <div class="eyebrow">{{ n.date.strftime("%a, %d %b %Y") }}</div>
+  <p>{{ n.text }}</p>
+</a>
+{% endfor %}
+
+{% if page > 1 or has_more %}
+<div class="month-nav">
+  {% if page > 1 %}<a class="btn" href="/journal?q={{ q|urlencode }}&page={{ page - 1 }}">Newer</a>{% else %}<span></span>{% endif %}
+  {% if has_more %}<a class="btn" href="/journal?q={{ q|urlencode }}&page={{ page + 1 }}">Older</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

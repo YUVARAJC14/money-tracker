@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from sqlalchemy import (
     CheckConstraint, Date, DateTime, ForeignKey, Numeric,
-    String, UniqueConstraint, func,
+    String, Text, UniqueConstraint, func,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -56,3 +56,12 @@ class DayBalance(Base):
     date: Mapped[dt.date] = mapped_column(Date)
     account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"))
     actual_balance: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+
+
+class DayNote(Base):
+    """Free-text note about what happened on a day (events, not money)."""
+    __tablename__ = "day_notes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    date: Mapped[dt.date] = mapped_column(Date, unique=True)
+    text: Mapped[str] = mapped_column(Text)

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}Money Tracker{% endblock %}</title>
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="icon" href="/static/icon-192.png">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
+  <meta name="theme-color" content="#07090d">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <div class="toasts" aria-live="polite">{% block toasts %}{% endblock %}</div>
+
+  <main class="shell">
+    {% block content %}{% endblock %}
+    {% if request.session.get("auth") %}
+    <form method="post" action="/logout" class="logout"><button>Log out</button></form>
+    {% endif %}
+  </main>
+
+  {% if request.session.get("auth") %}
+  {% set p = request.url.path %}
+  <nav class="dock" aria-label="Main">
+    <a class="tab{% if p == '/' or p.startswith('/day') %} on{% endif %}" href="/">{{ icon("home") }}<span>Today</span></a>
+    <a class="tab{% if p.startswith('/people') %} on{% endif %}" href="/people">{{ icon("users") }}<span>People</span></a>
+    <a class="fab" data-fab aria-label="Add entry" href="{% block fab %}/day/{{ today_iso() }}?add=1{% endblock %}">{{ icon("plus", 26) }}</a>
+    <a class="tab{% if p.startswith('/month') %} on{% endif %}" href="/month">{{ icon("chart") }}<span>Month</span></a>
+    <a class="tab{% if p.startswith('/trash') %} on{% endif %}" href="/trash">{{ icon("trash") }}<span>Trash</span></a>
+  </nav>
+  {% endif %}
+
+  <script src="/static/js/app.js" defer></script>
+  <script>
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
+  </script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Import{% endblock %}
+
+{% block toasts %}
+  {% if imported is not none %}
+  <div class="toast"><span>Imported {{ imported }} entries{% if skipped %} &middot; {{ skipped }} already existed{% endif %}</span></div>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<header class="page-head reveal">
+  <div><p class="eyebrow">Bring your old notes in</p><h1 class="title">Import</h1></div>
+</header>
+
+{% if errors %}
+<section class="card reveal" style="--i:1;border-color:rgba(251,113,133,.4)">
+  <div class="section-head" style="margin-top:0"><h2>Fix these first</h2></div>
+  <ul class="entries">
+    {% for e in errors %}<li class="sub" style="white-space:normal">{{ e }}</li>{% endfor %}
+    {% if more %}<li class="sub">&hellip; and {{ more }} more</li>{% endif %}
+  </ul>
+</section>
+{% endif %}
+
+{% if preview %}
+<section class="card reveal" style="--i:1">
+  <div class="section-head" style="margin-top:0"><h2>Preview (nothing saved yet)</h2><span class="count">{{ preview.first }} &rarr; {{ preview.last }}</span></div>
+  <div class="stats" style="margin-bottom:0">
+    <div class="stat"><div class="label">New entries</div><div class="v num in">{{ preview.stats.get("added", 0) }}</div></div>
+    <div class="stat"><div class="label">Day notes</div><div class="v num">{{ preview.stats.get("notes_added", 0) + preview.stats.get("notes_updated", 0) }}</div></div>
+    <div class="stat"><div class="label">Balances</div><div class="v num none">{{ preview.stats.get("balances_added", 0) + preview.stats.get("balances_updated", 0) }}</div></div>
+  </div>
+  {% if preview.stats.get("skipped", 0) %}<p class="hint">{{ preview.stats.get("skipped", 0) }} entries already exist and will be skipped.</p>{% endif %}
+  {% if preview.new_accounts %}<p class="hint">New accounts that will be created: <b>{{ preview.new_accounts|join(", ") }}</b></p>{% endif %}
+</section>
+
+<section class="card reveal" style="--i:2">
+  <div class="section-head" style="margin-top:0">
+    <h2>{% if mismatches %}Days that don't add up{% else %}Every checked day matches{% endif %}</h2>
+    <span class="count">{{ mismatches|length }}</span>
+  </div>
+  {% if mismatches %}
+  <p class="hint" style="margin:0 0 10px">Usually one missing or wrong entry on that day. You can import anyway and fix them from the day page.</p>
+  <ul class="entries">
+    {% for m in mismatches %}
+    <li class="entry">
+      <div class="meta"><span class="who">{{ m.date.strftime("%d %b %Y") }}</span>
+        <span class="sub">{{ m.account }} &middot; computed {{ m.computed|inr }} &middot; actual {{ m.actual|inr }}</span></div>
+      <div class="amt num {% if m.diff > 0 %}in{% else %}out{% endif %}">{{ "%+.2f"|format(m.diff) }}</div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="hint" style="margin:0">Your saved balances agree with the entries, so the data is very likely correct.</p>
+  {% endif %}
+</section>
+
+<form method="post" action="/import/confirm" class="reveal" style="--i:3">
+  <textarea name="csv_text" hidden>{{ csv_text }}</textarea>
+  <button class="btn btn-primary">Import {{ preview.stats.get("added", 0) }} entries</button>
+</form>
+<p class="hint" style="text-align:center"><a href="/import" class="link">Cancel</a></p>
+
+{% else %}
+<section class="card reveal" style="--i:1">
+  <div class="section-head" style="margin-top:0"><h2>Upload a CSV file</h2></div>
+  <form method="post" action="/import/preview" enctype="multipart/form-data" class="form-grid">
+    <input class="input" type="file" name="csv_file" accept=".csv,text/csv">
+    <div>
+      <label class="field-label" for="csv_text">&hellip;or paste CSV text</label>
+      <textarea class="input" id="csv_text" name="csv_text" rows="5" placeholder="date,direction,amount,account,person,category,note"></textarea>
+    </div>
+    <button class="btn btn-primary">Preview</button>
+  </form>
+</section>
+
+<section class="card reveal" style="--i:2">
+  <div class="section-head" style="margin-top:0"><h2>Format</h2></div>
+  <p class="hint" style="margin:0 0 8px">Columns: <b>date, direction, amount, account, person, category, note</b> (the note column is your &ldquo;Why?&rdquo;)</p>
+  <ul class="sub" style="white-space:normal;display:grid;gap:4px">
+    <li><b class="out">sent</b>: you sent money to someone by UPI or bank (blank account means GPay/Bank)</li>
+    <li><b class="out">spent</b>: real cash you spent for yourself (always the Cash account)</li>
+    <li><b class="in">received</b>: money that came in</li>
+    <li><b class="none">paid</b>: someone else paid for you</li>
+    <li><b>balance</b>: your real end-of-day balance (put it in the amount column)</li>
+    <li><b>note</b>: what happened that day (text goes in the note column)</li>
+  </ul>
+  <p class="hint">Importing the same file twice is safe: entries that already exist are skipped. The file you download from Month &rarr; Backup uses this same format, so it doubles as a restore.</p>
+  <p><a href="/import/template.csv" class="link">Download an example file</a></p>
+</section>
+{% endif %}
+{% endblock %}

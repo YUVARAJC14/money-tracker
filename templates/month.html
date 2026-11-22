@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ first.strftime("%B %Y") }}{% endblock %}
+{% block content %}
+<div class="month-nav reveal">
+  <a class="round" href="/month/{{ prev_ym }}" aria-label="Previous month">{{ icon("left", 20) }}</a>
+  <div style="text-align:center"><p class="eyebrow">Summary</p><h1 class="title">{{ first.strftime("%B %Y") }}</h1></div>
+  <a class="round" href="/month/{{ next_ym }}" aria-label="Next month">{{ icon("right", 20) }}</a>
+</div>
+
+<section class="stats reveal" style="--i:1">
+  <div class="stat"><div class="label">Received</div><div class="v num in" data-count="{{ summary.totals['in'] }}">{{ summary.totals["in"]|inr }}</div></div>
+  <div class="stat"><div class="label">Paid</div><div class="v num out" data-count="{{ summary.totals.out }}">{{ summary.totals.out|inr }}</div></div>
+  <div class="stat"><div class="label">Paid for me</div><div class="v num none" data-count="{{ summary.totals.none }}">{{ summary.totals.none|inr }}</div></div>
+</section>
+
+{% if summary.totals.out > 0 %}
+<section class="card reveal" style="--i:2">
+  <div class="section-head" style="margin-top:0"><h2>Mine vs for others</h2></div>
+  <div class="bar"><i style="--w:{{ '%.1f'|format(summary.totals.out_mine / summary.totals.out * 100) }}%"></i></div>
+  <div class="two" style="margin-top:10px">
+    <div><div class="label">For me</div><div class="mid num">{{ summary.totals.out_mine|inr }}</div></div>
+    <div class="right"><div class="label">For others</div><div class="mid num">{{ summary.totals.out_others|inr }}</div></div>
+  </div>
+  <p class="hint">"For me" is money you paid with no person attached. "For others" is money you paid for or to someone.</p>
+</section>
+{% endif %}
+
+<section class="card reveal" style="--i:3">
+  <div class="section-head" style="margin-top:0"><h2>Where the money went</h2></div>
+  {% if not summary.rows %}<div class="empty"><b>✦</b>No entries this month.</div>{% endif %}
+  {% for r in summary.rows %}
+  <div class="bar-row" style="--i:{{ loop.index0 }}">
+    <div class="top"><span>{{ cat_icon(r.category) }} {{ r.category|capitalize }} <span class="sub">({{ r.count }})</span></span><span class="num out">{{ r.out|inr }}</span></div>
+    <div class="bar"><i style="--w:{{ '%.1f'|format(r.pct) }}%"></i></div>
+    {% if r["in"] > 0 or r.none > 0 %}<div class="sub" style="margin-top:4px">{% if r["in"] > 0 %}received {{ r["in"]|inr }}{% endif %}{% if r["in"] > 0 and r.none > 0 %} &middot; {% endif %}{% if r.none > 0 %}paid for me {{ r.none|inr }}{% endif %}</div>{% endif %}
+  </div>
+  {% endfor %}
+</section>
+
+<p class="reveal" style="--i:4"><a href="/export.csv" class="link">Backup: download everything as CSV</a> &nbsp;&middot;&nbsp; <a href="/import" class="link">Import</a> &nbsp;&middot;&nbsp; <a href="/journal" class="link">Journal</a></p>
+{% endblock %}

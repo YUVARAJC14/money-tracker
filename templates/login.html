@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+{% block content %}
+<div class="login">
+  <div class="card login-card reveal">
+    <div class="logo">{{ icon("wallet", 30) }}</div>
+    <h1>Money Tracker</h1>
+    <p>Your private ledger.</p>
+    {% if error %}<div class="err">{{ error }}</div>{% endif %}
+    <form method="post" action="/login">
+      <input class="input" type="password" name="password" placeholder="Password" autofocus required>
+      <button class="btn btn-primary">Enter</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

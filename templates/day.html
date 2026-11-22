@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}{{ day.strftime("%d %b %Y") }}{% endblock %}
+{% block fab %}#add{% endblock %}
+
+{% block toasts %}
+  {% if msg %}<div class="toast error"><span>{{ msg }}</span></div>{% endif %}
+  {% if undo %}
+  <div class="toast">
+    <span>Moved to trash</span>
+    <form method="post" action="/restore/{{ undo }}">
+      <input type="hidden" name="back" value="/day/{{ day }}">
+      <button>Undo</button>
+    </form>
+  </div>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<header class="page-head reveal">
+  <div>
+    <p class="eyebrow">{% if is_today %}Today &middot; {% endif %}{{ day.strftime("%A") }}</p>
+    <h1 class="title">{{ day.strftime("%d %B %Y") }}</h1>
+  </div>
+  <label class="datebtn" aria-label="Pick a date">
+    {{ icon("calendar") }}
+    <input type="date" value="{{ day }}" onchange="if(this.value) location.href='/day/'+this.value">
+  </label>
+</header>
+
+<nav class="strip reveal" style="--i:1" aria-label="Days">
+  {% for s in strip %}
+  <a class="day-chip{% if s.selected %} on{% endif %}{% if s.today %} today{% endif %}" href="/day/{{ s.date }}">
+    <span class="dow">{{ s.date.strftime("%a") }}</span>
+    <span class="dom num">{{ s.date.day }}</span>
+    <i class="dot{% if s.count %} has{% endif %}"></i>
+  </a>
+  {% endfor %}
+</nav>
+
+{% for c in checks %}
+<section class="card hero reveal {% if c.diff is not none %}{% if c.diff == 0 %}ok{% else %}bad{% endif %}{% endif %}" style="--i:{{ loop.index + 1 }}">
+  <div class="hero-top">
+    <span class="eyebrow">{{ c.account.name }}</span>
+    {% if c.diff is none %}
+      <span class="pill">no actual saved</span>
+    {% elif c.diff == 0 %}
+      <span class="pill ok"><svg class="tick" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>matches</span>
+    {% else %}
+      <span class="pill bad">off by {{ c.diff|inr }}</span>
+    {% endif %}
+  </div>
+  <div class="hero-main">
+    <div>
+      <div class="label">Computed</div>
+      <div class="big num" data-count="{{ c.computed }}">{{ c.computed|inr }}</div>
+    </div>
+    <div class="right">
+      <div class="label">Actual</div>
+      <div class="mid num"{% if c.actual is not none %} data-count="{{ c.actual }}"{% endif %}>{% if c.actual is not none %}{{ c.actual|inr }}{% else %}&mdash;{% endif %}</div>
+    </div>
+  </div>
+  <p class="hint">
+    {% if c.has_opening %}Started from {{ c.opening|inr }} (saved {{ c.opening_date }}).{% else %}No earlier balance saved, so the start is 0. Save a real balance first.{% endif %}
+  </p>
+  {% if c.diff is not none and c.diff != 0 %}
+  <p class="hint bad">
+    {% if c.diff > 0 %}Your real balance is higher: a missing "In" entry, or an "Out" that is too big.
+    {% else %}Your real balance is lower: a missing "Out" entry, or an "In" that is too big.{% endif %}
+  </p>
+  {% endif %}
+  <form method="post" action="/balance" class="inline-form">
+    <input type="hidden" name="day" value="{{ day }}">
+    <input type="hidden" name="account_id" value="{{ c.account.id }}">
+    <input class="input" name="actual" inputmode="decimal" placeholder="Actual balance at end of day"
+           value="{% if c.actual is not none %}{{ c.actual }}{% endif %}">
+    <button class="btn">Save</button>
+  </form>
+</section>
+{% endfor %}
+
+<section class="stats reveal" style="--i:4">
+  <div class="stat"><div class="label">Received</div><div class="v num in">{{ totals["in"]|inr }}</div></div>
+  <div class="stat"><div class="label">Paid</div><div class="v num out">{{ totals.out|inr }}</div>{% if totals.out_others > 0 and totals.out_mine > 0 %}<div class="sub">me {{ totals.out_mine|inr }} &middot; others {{ totals.out_others|inr }}</div>{% endif %}</div>
+  <div class="stat"><div class="label">Paid for me</div><div class="v num none">{{ totals.none|inr }}</div></div>
+</section>
+
+<section class="card reveal" style="--i:5">
+  <form method="post" action="/note">
+    <input type="hidden" name="day" value="{{ day }}">
+    <div class="section-head" style="margin:0 0 8px"><h2>Day note</h2><a href="/journal" class="link" style="font-size:12px">All notes</a></div>
+    <textarea class="input note-input" name="text" rows="2" placeholder="What happened today? (events, not money)">{{ note }}</textarea>
+    <div class="note-actions"><button class="btn">Save note</button></div>
+  </form>
+</section>
+
+<section>
+  <div class="section-head reveal" style="--i:6"><h2>Entries</h2><span class="count">{{ txns|length }}</span></div>
+  {% if not txns %}
+  <div class="empty reveal" style="--i:6"><b>✦</b>Nothing here yet. Tap + to add your first entry.</div>
+  {% endif %}
+  <ul class="entries">
+    {% for t in txns %}
+    <li class="entry reveal" style="--i:{{ loop.index0 + 6 }}">
+      <span class="tile">{{ cat_icon(t.category) }}</span>
+      <div class="meta">
+        <span class="who">{{ t.note or t.person or t.category }}</span>
+        <span class="sub">{{ t.label }}{% if t.person and t.note %} &middot; {{ t.person }}{% endif %}{% if t.account and t.label != "Spent (cash)" %} &middot; {{ t.account }}{% endif %}{% if t.group_id %} &middot; split{% endif %}</span>
+      </div>
+      <div class="amt num {{ t.direction }}">{% if t.direction == "in" %}+{% elif t.direction == "out" %}&minus;{% endif %}{{ t.amount|inr }}</div>
+      <form method="post" action="/delete/{{ t.id }}" data-delete>
+        <input type="hidden" name="back" value="/day/{{ day }}">
+        <button class="x" aria-label="Delete entry">{{ icon("x", 18) }}</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+
+<!-- Add-entry sheet -->
+<div class="backdrop" id="backdrop"></div>
+<section class="sheet" id="sheet" inert aria-label="Add entry">
+  <div class="grab"></div>
+  <div class="sheet-head">
+    <h2>Add entry</h2>
+    <button class="round" type="button" data-close aria-label="Close">{{ icon("x", 20) }}</button>
+  </div>
+  <form method="post" action="/add" class="form-grid">
+    <input type="hidden" name="day" value="{{ day }}">
+    <div class="money"><span>₹</span><input class="input" name="amount" inputmode="decimal" placeholder="0.00" autocomplete="off" required></div>
+
+    <div class="seg four" role="radiogroup" aria-label="Type">
+      <input type="radio" name="direction" value="out" id="d-out" checked><label for="d-out">Sent</label>
+      <input type="radio" name="direction" value="spent" id="d-spent"><label for="d-spent">Spent</label>
+      <input type="radio" name="direction" value="in" id="d-in"><label for="d-in">Received</label>
+      <input type="radio" name="direction" value="none" id="d-none"><label for="d-none">Paid for me</label>
+    </div>
+    <p class="field-hint" id="type-hint">Sent: money you sent to someone by UPI or bank.</p>
+
+    <div>
+      <label class="field-label" for="person">Who?</label>
+      <input class="input" id="person" name="person" list="people" placeholder="Person (optional)" autocomplete="off">
+      <datalist id="people">{% for p in people %}<option value="{{ p }}">{% endfor %}</datalist>
+      {% if top_people %}
+      <div class="chips" style="margin-top:8px">
+        {% for p in top_people %}<button type="button" data-person="{{ p }}">{{ p }}</button>{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div>
+      <label class="field-label" for="why">Why?</label>
+      <input class="input" id="why" name="why" placeholder="e.g. petrol for Muthu's bike" autocomplete="off">
+    </div>
+
+    <details class="split field-mine">
+      <summary>Split: part of it was for me</summary>
+      <label class="field-label" for="mine">How much of it was for me?</label>
+      <input class="input" id="mine" name="mine" inputmode="decimal" placeholder="e.g. 160" autocomplete="off">
+      <p class="field-hint">Example: you sent 700 and 160 was yours. Type 160. The rest goes to the person in "Who?".</p>
+    </details>
+
+    <div class="field-account">
+      <label class="field-label" for="account">Account or app</label>
+      <select class="input" id="account" name="account">
+        {% for a in accounts %}<option value="{{ a.name }}">{{ a.name }}</option>{% endfor %}
+        <option value="__other__">Other&hellip;</option>
+      </select>
+      <input class="input" id="account_other" name="account_other" placeholder="Type the account or app name" autocomplete="off" hidden style="margin-top:8px">
+    </div>
+
+    <button class="btn btn-primary">Add entry</button>
+  </form>
+</section>
+{% endblock %}

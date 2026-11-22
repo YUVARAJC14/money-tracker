@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Trash{% endblock %}
+{% block content %}
+<header class="page-head reveal">
+  <div><p class="eyebrow">Private</p><h1 class="title">Trash</h1></div>
+  {% if txns %}
+  <form method="post" action="/trash/empty" data-confirm="Delete everything in the trash forever? This cannot be undone.">
+    <button class="btn" style="color:var(--out)">Empty trash</button>
+  </form>
+  {% endif %}
+</header>
+<p class="hint reveal" style="--i:1;margin:-6px 0 16px">Only the amount is shown here, nothing else. Restore puts an entry back on its day. Delete removes it forever.</p>
+
+{% if not txns %}<div class="empty reveal" style="--i:2"><b>✦</b>Trash is empty.</div>{% endif %}
+<ul class="entries">
+  {% for t in txns %}
+  <li class="entry reveal" style="--i:{{ loop.index0 + 2 }}">
+    <span class="tile">{{ icon("trash", 18) }}</span>
+    <div class="meta"><span class="who num" style="text-transform:none">{{ t.amount|inr }}</span><span class="sub">Hidden entry</span></div>
+    <form method="post" action="/restore/{{ t.id }}"><button class="btn" style="padding:8px 12px">Restore</button></form>
+    <form method="post" action="/trash/{{ t.id }}/forever" data-confirm="Delete this entry forever? This cannot be undone.">
+      <button class="x" aria-label="Delete forever">{{ icon("x", 18) }}</button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}
