@@ -134,3 +134,23 @@ if (sheet) {
 document.querySelectorAll("form[data-confirm]").forEach((form) =>
   form.addEventListener("submit", (e) => { if (!confirm(form.dataset.confirm)) e.preventDefault(); })
 );
+
+// 6) "Install app" button: Chrome tells us when installing is possible
+let installEvent = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installEvent = e;
+  document.querySelectorAll("[data-install]").forEach((b) => (b.hidden = false));
+});
+document.querySelectorAll("[data-install]").forEach((b) =>
+  b.addEventListener("click", async () => {
+    if (!installEvent) return;
+    installEvent.prompt();
+    await installEvent.userChoice;
+    installEvent = null;
+    b.hidden = true;
+  })
+);
+window.addEventListener("appinstalled", () =>
+  document.querySelectorAll("[data-install]").forEach((b) => (b.hidden = true))
+);

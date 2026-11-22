@@ -301,3 +301,18 @@ def test_mobile_layout_guards_stay_in_place(client):
     html = client.get("/").text
     page = client.get("/day/2025-01-05").text
     assert "maximum-scale=1" in page and 'aria-current="page"' in page
+
+
+def test_app_is_installable_on_a_phone(client):
+    import json
+    manifest = json.loads(client.get("/static/manifest.webmanifest").text)
+    sizes = {(i["sizes"], i.get("purpose")) for i in manifest["icons"]}
+    assert ("192x192", "any") in sizes and ("512x512", "any") in sizes and ("512x512", "maskable") in sizes
+    assert manifest["display"] == "standalone" and manifest["start_url"] == "/"
+    for icon in manifest["icons"]:
+        assert client.get(icon["src"]).headers["content-type"] == "image/png"
+
+    sw = client.get("/sw.js")
+    assert sw.status_code == 200 and "javascript" in sw.headers["content-type"]
+    assert "fetch" in sw.text and "waking" in client.get("/static/offline.html").text.lower()
+    assert "data-install" in client.get("/login").text         # install button exists (hidden until Chrome allows it)

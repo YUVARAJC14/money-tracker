@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="theme-color" content="#07090d">
+  <title>Waking up…</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <style>
+    .wake { min-height: 100dvh; display: grid; place-items: center; text-align: center; padding: 24px; }
+    .spin { width: 46px; height: 46px; margin: 0 auto 18px; border-radius: 50%; border: 4px solid rgba(255,255,255,.12); border-top-color: var(--accent); animation: turn 1s linear infinite; }
+    @keyframes turn { to { transform: rotate(360deg); } }
+    .wake p { color: var(--muted); margin-top: 8px; font-size: 14px; max-width: 280px; }
+  </style>
+</head>
+<body>
+  <div class="wake">
+    <div>
+      <div class="spin"></div>
+      <h1 class="title">Waking up…</h1>
+      <p id="msg">Your app was asleep. This takes about a minute the first time, then it is fast.</p>
+    </div>
+  </div>
+  <script>
+    // Ask the server every 2 seconds. When it answers, load the page you asked for.
+    let tries = 0;
+    async function check() {
+      tries++;
+      try {
+        const r = await fetch("/healthz", { cache: "no-store" });
+        if (r.ok) { location.reload(); return; }
+      } catch (_) {}
+      if (tries > 8) document.getElementById("msg").textContent = "Still trying. If this stays, check your internet connection.";
+      setTimeout(check, 2000);
+    }
+    check();
+  </script>
+</body>
+</html>

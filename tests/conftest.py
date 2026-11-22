@@ -7,6 +7,7 @@ _tmp = tempfile.mkdtemp()
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
 os.environ["APP_PASSWORD"] = "test-password"
 os.environ["SECRET_KEY"] = "test-secret"
+os.environ["HTTPS_ONLY"] = "0"   # tests talk over plain http; a Secure cookie would never come back
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 import pytest

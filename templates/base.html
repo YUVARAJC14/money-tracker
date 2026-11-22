@@ -18,6 +18,7 @@
 
   <main class="shell">
     {% block content %}{% endblock %}
+    <p style="text-align:center;margin-top:18px"><button type="button" class="btn" data-install hidden>Install app on this phone</button></p>
     {% if request.session.get("auth") %}
     <form method="post" action="/logout" class="logout"><button>Log out</button></form>
     {% endif %}

@@ -477,4 +477,5 @@ def import_confirm(csv_text: str = Form(...), db=Depends(get_db)):
 
 @app.get("/sw.js")
 def service_worker():
-    return FileResponse("static/sw.js", media_type="application/javascript")
+    return FileResponse("static/sw.js", media_type="application/javascript",
+                        headers={"Service-Worker-Allowed": "/"})
