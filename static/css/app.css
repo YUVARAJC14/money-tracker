@@ -281,3 +281,45 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .split summary::before { content: "+ "; color: var(--accent); }
 .split[open] summary::before { content: "− "; }
 .split[open] summary { margin-bottom: 10px; color: var(--text); }
+
+
+/* ---------- v4: mobile fit fixes (grid children must be allowed to shrink) ---------- */
+html, body { max-width: 100%; overflow-x: hidden; overflow-x: clip; }
+body { touch-action: manipulation; }
+.shell { width: 100%; }
+.entries { grid-template-columns: minmax(0, 1fr); }
+.entry { min-width: 0; }
+.entry .meta { min-width: 0; }
+.entry .amt, .entry .x, .entry form { flex: none; }
+.amt { white-space: nowrap; }
+.who { text-transform: none; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.who::first-letter { text-transform: uppercase; }
+.stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stat .v { overflow-wrap: anywhere; }
+.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.form-grid { grid-template-columns: minmax(0, 1fr); }
+.form-grid > * { min-width: 0; }
+.person { grid-template-columns: 46px minmax(0, 1fr) auto; }
+.input { min-width: 0; }
+.inline-form > .input { flex: 1; }
+.sheet { width: 100%; max-width: 100vw; overflow-x: hidden; }
+.chips { max-width: 100%; }
+a.entry, a.person { color: inherit; }
+a.person { transition: transform .25s var(--spring), background .2s; }
+a.person:hover { background: var(--surface-2); }
+a.person:active { transform: scale(.985); }
+.back { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+
+/* ---------- v4: dock stays put between pages; only the active icon changes ---------- */
+.dock { animation: none; view-transition-name: dock; }
+::view-transition-group(dock) { animation-duration: .18s; }
+.dock a.tab { position: relative; }
+.dock a.tab.on { color: var(--accent); }
+.dock a.tab.on::before { content: ""; position: absolute; inset: 0 8px; border-radius: 16px; background: rgba(74, 222, 128, .13); z-index: -1; }
+.dock a.tab.on svg { filter: drop-shadow(0 0 8px rgba(74, 222, 128, .55)); }
+.pill.start { background: rgba(96, 165, 250, .14); color: var(--none); }
+.entry .meta .sub { display: block; }
+.seg.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.strip { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.hero-main { flex-wrap: wrap; }
+.big { overflow-wrap: anywhere; }

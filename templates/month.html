@@ -37,5 +37,5 @@
   {% endfor %}
 </section>
 
-<p class="reveal" style="--i:4"><a href="/export.csv" class="link">Backup: download everything as CSV</a> &nbsp;&middot;&nbsp; <a href="/import" class="link">Import</a> &nbsp;&middot;&nbsp; <a href="/journal" class="link">Journal</a></p>
+<p class="reveal" style="--i:4"><a href="/export.csv" class="link">Backup: download everything as CSV</a> &nbsp;&middot;&nbsp; <a href="/import" class="link">Import</a> &nbsp;&middot;&nbsp; <a href="/journal" class="link">Journal</a>{% if unlisted %} &nbsp;&middot;&nbsp; <a href="/unlisted" class="link">To check ({{ unlisted }})</a>{% endif %}</p>
 {% endblock %}

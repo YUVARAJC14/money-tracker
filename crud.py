@@ -292,16 +292,16 @@ def set_actual_balance(db: Session, on_date: dt.date, account_id: int, amount):
 
 def people_ledger(db: Session) -> list[dict]:
     stmt = (
-        select(Person.name, Transaction.direction, func.sum(Transaction.amount),
+        select(Person.id, Person.name, Transaction.direction, func.sum(Transaction.amount),
                func.count(Transaction.id))
         .join(Person, Transaction.person_id == Person.id)
         .where(Transaction.deleted_at.is_(None))
-        .group_by(Person.name, Transaction.direction)
+        .group_by(Person.id, Person.name, Transaction.direction)
     )
     ledger: dict[str, dict] = {}
-    for name, direction, total, count in db.execute(stmt):
+    for person_id, name, direction, total, count in db.execute(stmt):
         entry = ledger.setdefault(
-            name, {"name": name, "in": ZERO, "out": ZERO, "none": ZERO, "count": 0}
+            name, {"id": person_id, "name": name, "in": ZERO, "out": ZERO, "none": ZERO, "count": 0}
         )
         entry[direction] = _dec(total)
         entry["count"] += count
@@ -416,3 +416,45 @@ def list_journal(db: Session, q: str = "", page: int = 1, per_page: int = 30):
     page = max(page, 1)
     rows = list(db.scalars(stmt.offset((page - 1) * per_page).limit(per_page + 1)))
     return rows[:per_page], len(rows) > per_page
+
+
+# ---------- one person's page ----------
+
+def get_person(db: Session, person_id: int) -> Person | None:
+    return db.get(Person, person_id)
+
+
+def person_summary(db: Session, person) -> dict | None:
+    for entry in people_ledger(db):
+        if entry["id"] == person.id:
+            return entry
+    return {"id": person.id, "name": person.name, "in": ZERO, "out": ZERO, "none": ZERO,
+            "count": 0, "net": ZERO, "hue": sum(ord(ch) for ch in person.name) * 37 % 360,
+            "initial": person.name[:1].upper()}
+
+
+def list_person_entries(db: Session, person_id: int, page: int = 1, per_page: int = 40):
+    page = max(page, 1)
+    stmt = (
+        _joined_select()
+        .where(Transaction.person_id == person_id, Transaction.deleted_at.is_(None))
+        .order_by(Transaction.date.desc(), Transaction.id.desc())
+        .offset((page - 1) * per_page).limit(per_page + 1)
+    )
+    rows = [_txn_dict(t, p, a) for t, p, a in db.execute(stmt)]
+    return rows[:per_page], len(rows) > per_page
+
+
+# ---------- entries I still need to check ----------
+
+def _unlisted_filter():
+    return (Transaction.deleted_at.is_(None), Transaction.note.ilike("unlisted%"))
+
+
+def list_unlisted(db: Session) -> list[dict]:
+    stmt = _joined_select().where(*_unlisted_filter()).order_by(Transaction.date.desc(), Transaction.id.desc())
+    return [_txn_dict(t, p, a) for t, p, a in db.execute(stmt)]
+
+
+def count_unlisted(db: Session) -> int:
+    return int(db.scalar(select(func.count(Transaction.id)).where(*_unlisted_filter())) or 0)

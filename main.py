@@ -344,6 +344,42 @@ def people(request: Request, db=Depends(get_db)):
     return templates.TemplateResponse(request, "people.html", {"ledger": crud.people_ledger(db)})
 
 
+@app.get("/people/{person_id}", dependencies=[Depends(require_login)])
+def person_page(request: Request, person_id: int, page: int = 1, db=Depends(get_db)):
+    person = crud.get_person(db, person_id)
+    if person is None:
+        raise HTTPException(status_code=404, detail="No such person")
+    entries, has_more = crud.list_person_entries(db, person_id, page)
+    return templates.TemplateResponse(request, "person.html", {
+        "person": person, "summary": crud.person_summary(db, person),
+        "entries": entries, "page": max(page, 1), "has_more": has_more,
+    })
+
+
+@app.get("/unlisted", dependencies=[Depends(require_login)])
+def unlisted_page(request: Request, db=Depends(get_db)):
+    return templates.TemplateResponse(request, "unlisted.html", {"entries": crud.list_unlisted(db)})
+
+
+@app.post("/fix", dependencies=[Depends(require_login)])
+def fix_difference(day: str = Form(...), account_id: int = Form(...), db=Depends(get_db)):
+    """Make a day match by adding the missing money as an unlisted bank credit/debit."""
+    d = parse_date(day)
+    account = db.get(Account, account_id)
+    if account is None:
+        raise HTTPException(status_code=404, detail="No such account")
+    check = balance.day_check(db, account, d)
+    if check["diff"] is not None and check["diff"] != 0 and check["has_opening"]:
+        diff = check["diff"]
+        crud.add_transaction(
+            db, date=d, amount=abs(diff), direction="in" if diff > 0 else "out",
+            account_name=account.name, category="other",
+            note="Unlisted bank credit (to check)" if diff > 0 else "Unlisted bank debit (to check)",
+        )
+        db.commit()
+    return RedirectResponse(f"/day/{d}", status_code=303)
+
+
 @app.get("/month", dependencies=[Depends(require_login)])
 def month_now():
     t = today()
@@ -361,7 +397,7 @@ def month_view(request: Request, ym: str, db=Depends(get_db)):
     next_m = (first + dt.timedelta(days=32)).replace(day=1)
     summary = crud.month_summary(db, year, month)
     return templates.TemplateResponse(request, "month.html", {
-        "first": first, "summary": summary,
+        "first": first, "summary": summary, "unlisted": crud.count_unlisted(db),
         "prev_ym": prev_m.strftime("%Y-%m"), "next_ym": next_m.strftime("%Y-%m"),
     })
 

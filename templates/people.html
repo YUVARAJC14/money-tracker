@@ -5,11 +5,11 @@
   <div><p class="eyebrow">Ledger</p><h1 class="title">People</h1></div>
 </header>
 <p class="hint reveal" style="--i:1;margin:-6px 0 16px">
-  Net = money they sent you minus money you sent them. "Paid for me" is what they spent on you directly.
+  Tap a person to see every entry with them. Net = money they sent you minus money you sent them. "Paid for me" is what they spent on you directly.
 </p>
 {% if not ledger %}<div class="empty reveal"><b>✦</b>No entries with a person yet.</div>{% endif %}
 {% for p in ledger %}
-<article class="card person reveal" style="--i:{{ loop.index + 1 }};--h:{{ p.hue }}">
+<a class="card person reveal" href="/people/{{ p.id }}" style="--i:{{ loop.index + 1 }};--h:{{ p.hue }}">
   <div class="avatar">{{ p.initial }}</div>
   <div class="names">
     <span class="who">{{ p.name }}</span>
@@ -20,6 +20,6 @@
     </div>
   </div>
   <div class="net num {% if p.net > 0 %}in{% elif p.net < 0 %}out{% endif %}">{{ p.net|inr }}<small>{{ p.count }} entries</small></div>
-</article>
+</a>
 {% endfor %}
 {% endblock %}

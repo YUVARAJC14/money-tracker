@@ -56,6 +56,7 @@ def day_check(db: Session, account: Account, on_date: dt.date) -> dict:
         "opening": opening,
         "opening_date": after,
         "has_opening": last is not None,
+        "is_start": actual is not None and last is None,
         "total_in": total_in,
         "total_out": total_out,
         "computed": computed,

@@ -38,11 +38,13 @@
 </nav>
 
 {% for c in checks %}
-<section class="card hero reveal {% if c.diff is not none %}{% if c.diff == 0 %}ok{% else %}bad{% endif %}{% endif %}" style="--i:{{ loop.index + 1 }}">
+<section class="card hero reveal {% if c.diff is not none and not c.is_start %}{% if c.diff == 0 %}ok{% else %}bad{% endif %}{% endif %}" style="--i:{{ loop.index + 1 }}">
   <div class="hero-top">
     <span class="eyebrow">{{ c.account.name }}</span>
     {% if c.diff is none %}
       <span class="pill">no actual saved</span>
+    {% elif c.is_start %}
+      <span class="pill start">starting balance</span>
     {% elif c.diff == 0 %}
       <span class="pill ok"><svg class="tick" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>matches</span>
     {% else %}
@@ -60,13 +62,20 @@
     </div>
   </div>
   <p class="hint">
-    {% if c.has_opening %}Started from {{ c.opening|inr }} (saved {{ c.opening_date }}).{% else %}No earlier balance saved, so the start is 0. Save a real balance first.{% endif %}
+    {% if c.has_opening %}Started from {{ c.opening|inr }} (saved {{ c.opening_date }}).
+    {% elif c.is_start %}This is your first saved balance, so it is the starting point for every later check.
+    {% else %}No earlier balance saved, so the start is 0. Save a real balance first.{% endif %}
   </p>
-  {% if c.diff is not none and c.diff != 0 %}
+  {% if c.diff is not none and c.diff != 0 and c.has_opening %}
   <p class="hint bad">
     {% if c.diff > 0 %}Your real balance is higher: a missing "In" entry, or an "Out" that is too big.
     {% else %}Your real balance is lower: a missing "Out" entry, or an "In" that is too big.{% endif %}
   </p>
+  <form method="post" action="/fix" style="margin-top:10px">
+    <input type="hidden" name="day" value="{{ day }}">
+    <input type="hidden" name="account_id" value="{{ c.account.id }}">
+    <button class="btn">Add the {{ c.diff|abs|inr }} as {% if c.diff > 0 %}unlisted bank credit{% else %}unlisted bank debit{% endif %}</button>
+  </form>
   {% endif %}
   <form method="post" action="/balance" class="inline-form">
     <input type="hidden" name="day" value="{{ day }}">

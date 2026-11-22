@@ -241,3 +241,63 @@ def test_public_url_hardening(client):
     assert r.headers["x-robots-tag"] == "noindex, nofollow"
     assert r.headers["cache-control"] == "no-store"
     assert "no-store" not in client.get("/static/css/app.css").headers.get("cache-control", "")
+
+
+def test_person_page_lists_only_that_persons_entries(client, db):
+    import crud
+    login(client)
+    _add(client, amount="30", person="Bharath", why="petrol bunk")
+    _add(client, amount="500", direction="in", person="Bharath", why="sent back")
+    _add(client, amount="40", direction="none", person="Bharath", why="omelette he paid")
+    _add(client, amount="99", person="Muthu", why="muthu only thing")
+    bharath = [p for p in crud.people_ledger(db) if p["name"] == "Bharath"][0]
+
+    people_page = client.get("/people").text
+    assert f'href="/people/{bharath["id"]}"' in people_page
+
+    page = client.get(f"/people/{bharath['id']}").text
+    assert "petrol bunk" in page and "sent back" in page and "omelette he paid" in page
+    assert "muthu only thing" not in page
+    assert "470.00" in page                       # net: 500 in - 30 out
+    assert client.get("/people/9999").status_code == 404
+
+
+def test_first_saved_balance_is_a_starting_point_not_an_error(client):
+    login(client)
+    client.post("/balance", data={"day": "2025-01-01", "account_id": 1, "actual": "11459.61"})
+    page = client.get("/day/2025-01-01").text
+    assert "starting balance" in page and "off by" not in page and "/fix" not in page
+
+
+def test_fix_difference_adds_unlisted_credit_or_debit(client, db):
+    import crud
+    login(client)
+    client.post("/balance", data={"day": "2025-01-01", "account_id": 1, "actual": "1000"})
+    client.post("/balance", data={"day": "2025-01-02", "account_id": 1, "actual": "1001"})   # 1 missing credit
+    assert "unlisted bank credit" in client.get("/day/2025-01-02").text
+    client.post("/fix", data={"day": "2025-01-02", "account_id": 1})
+    page = client.get("/day/2025-01-02").text
+    assert "matches" in page and "Unlisted bank credit (to check)" in page
+
+    client.post("/balance", data={"day": "2025-01-03", "account_id": 1, "actual": "950"})     # 51 missing debit
+    client.post("/fix", data={"day": "2025-01-03", "account_id": 1})
+    assert "Unlisted bank debit (to check)" in client.get("/day/2025-01-03").text
+    client.post("/fix", data={"day": "2025-01-03", "account_id": 1})                          # already matches: no-op
+    assert len(crud.list_unlisted(db)) == 2
+
+    listed = client.get("/unlisted").text
+    assert "Unlisted bank credit" in listed and "Unlisted bank debit" in listed
+    assert "To check (2)" in client.get("/month/2025-01").text
+
+
+def test_mobile_layout_guards_stay_in_place(client):
+    login(client)
+    css = client.get("/static/css/app.css").text
+    for needle in [".entries { grid-template-columns: minmax(0, 1fr); }",
+                   ".form-grid { grid-template-columns: minmax(0, 1fr); }",
+                   ".stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }",
+                   "view-transition-name: dock"]:
+        assert needle in css, needle
+    html = client.get("/").text
+    page = client.get("/day/2025-01-05").text
+    assert "maximum-scale=1" in page and 'aria-current="page"' in page

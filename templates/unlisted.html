@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}To check{% endblock %}
+{% block content %}
+<a class="back reveal" href="/month">{{ icon("left", 16) }} Month</a>
+<header class="page-head reveal" style="--i:1">
+  <div><p class="eyebrow">Fix these later</p><h1 class="title">To check</h1></div>
+</header>
+<p class="hint reveal" style="--i:2;margin:-6px 0 16px">Money that made a day match but has no known reason yet. Open a day, delete the entry and add the real ones when you remember.</p>
+{% if not entries %}<div class="empty reveal" style="--i:3"><b>✦</b>Nothing to check. Every day is explained.</div>{% endif %}
+<ul class="entries">
+  {% for t in entries %}
+  <li class="reveal" style="--i:{{ loop.index0 + 3 }}">
+    <a class="entry" href="/day/{{ t.date }}">
+      <span class="tile">{{ cat_icon(t.category) }}</span>
+      <div class="meta"><span class="who">{{ t.note }}</span><span class="sub">{{ t.date.strftime("%d %b %Y") }} &middot; {{ t.label }}</span></div>
+      <div class="amt num {{ t.direction }}">{% if t.direction == "in" %}+{% else %}&minus;{% endif %}{{ t.amount|inr }}</div>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

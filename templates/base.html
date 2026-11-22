@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <title>{% block title %}Money Tracker{% endblock %}</title>
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="icon" href="/static/icon-192.png">
@@ -26,11 +26,11 @@
   {% if request.session.get("auth") %}
   {% set p = request.url.path %}
   <nav class="dock" aria-label="Main">
-    <a class="tab{% if p == '/' or p.startswith('/day') %} on{% endif %}" href="/">{{ icon("home") }}<span>Today</span></a>
-    <a class="tab{% if p.startswith('/people') %} on{% endif %}" href="/people">{{ icon("users") }}<span>People</span></a>
+    <a class="tab{% if p == '/' or p.startswith('/day') %} on{% endif %}" href="/"{% if p == '/' or p.startswith('/day') %} aria-current="page"{% endif %}>{{ icon("home") }}<span>Today</span></a>
+    <a class="tab{% if p.startswith('/people') %} on{% endif %}" href="/people"{% if p.startswith('/people') %} aria-current="page"{% endif %}>{{ icon("users") }}<span>People</span></a>
     <a class="fab" data-fab aria-label="Add entry" href="{% block fab %}/day/{{ today_iso() }}?add=1{% endblock %}">{{ icon("plus", 26) }}</a>
-    <a class="tab{% if p.startswith('/month') %} on{% endif %}" href="/month">{{ icon("chart") }}<span>Month</span></a>
-    <a class="tab{% if p.startswith('/trash') %} on{% endif %}" href="/trash">{{ icon("trash") }}<span>Trash</span></a>
+    <a class="tab{% if p.startswith('/month') %} on{% endif %}" href="/month"{% if p.startswith('/month') %} aria-current="page"{% endif %}>{{ icon("chart") }}<span>Month</span></a>
+    <a class="tab{% if p.startswith('/trash') %} on{% endif %}" href="/trash"{% if p.startswith('/trash') %} aria-current="page"{% endif %}>{{ icon("trash") }}<span>Trash</span></a>
   </nav>
   {% endif %}
 
