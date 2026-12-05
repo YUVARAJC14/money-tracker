@@ -80,7 +80,8 @@ ul { list-style: none; padding: 0; }
 .datebtn input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 
 /* ---------- week strip ---------- */
-.strip { display: flex; gap: 6px; margin-bottom: 18px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+
+.strip { display: flex; gap: 6px; margin-bottom: 18px; overflow-x: auto; scrollbar-width: none; }
 .strip::-webkit-scrollbar { display: none; }
 .day-chip { flex: none; width: 52px; display: grid; justify-items: center; gap: 2px; padding: 9px 0 8px; border-radius: 16px;
   background: var(--surface); border: 1px solid transparent; color: var(--muted);
