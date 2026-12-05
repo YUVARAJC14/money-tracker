@@ -91,7 +91,7 @@ def test_week_strip_and_quick_people(client):
         client.post("/add", data={"day": "2026-01-02", "amount": "10", "direction": "out",
                                   "account": "GPay/Bank", "person": who, "category": "food"})
     page = client.get("/day/2026-01-02").text
-    assert page.count('class="day-chip') == 7
+    assert page.count('class="day-chip') == 61
     assert page.index('data-person="Bharath"') < page.index('data-person="Muthu"')
     assert "/static/css/app.css" in page and "/static/js/app.js" in page
     assert client.get("/static/css/app.css").status_code == 200

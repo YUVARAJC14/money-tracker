@@ -154,3 +154,4 @@ document.querySelectorAll("[data-install]").forEach((b) =>
 window.addEventListener("appinstalled", () =>
   document.querySelectorAll("[data-install]").forEach((b) => (b.hidden = true))
 );
+document.querySelector(".day-chip.on")?.scrollIntoView({ inline: "center", block: "nearest" });

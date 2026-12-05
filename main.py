@@ -212,10 +212,10 @@ def day_view(request: Request, day: str, msg: str = "", undo: int | None = None,
     checks = [c for c in checks if c["relevant"] or c["account"].name == DEFAULT_ACCOUNTS[0]]
     txns = crud.list_transactions(db, d)
 
-    counts = crud.day_counts(db, d - dt.timedelta(days=3), d + dt.timedelta(days=3))
+    counts = crud.day_counts(db, d - dt.timedelta(days=30), d + dt.timedelta(days=30))
     strip = [
         {"date": x, "selected": x == d, "today": x == today(), "count": counts.get(x, 0)}
-        for x in (d + dt.timedelta(days=i) for i in range(-3, 4))
+        for x in (d + dt.timedelta(days=i) for i in range(-30, 31))
     ]
     zero = Decimal("0.00")
     totals = {
